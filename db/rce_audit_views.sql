@@ -1,4 +1,19 @@
--- SWAINJOHN Operational Data Infrastructure - RCE Compliance & Spatial Audit Views
+-- SWAINJOHN Operational Data Infrastructure - PostGIS Telemetry & RCE Audit Schema
+
+CREATE EXTENSION IF NOT EXISTS postgis;
+
+CREATE TABLE IF NOT EXISTS public.spatial_telemetry_nodes (
+    node_id VARCHAR(32) PRIMARY KEY,
+    jurisdiction VARCHAR(64) NOT NULL,
+    corridor_name VARCHAR(100) NOT NULL,
+    geom GEOGRAPHY(Point, 4326) NOT NULL,
+    rce_verified BOOLEAN NOT NULL DEFAULT TRUE,
+    spatial_friction NUMERIC(5, 4) NOT NULL DEFAULT 0.1200 CHECK (spatial_friction <= 0.8500),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_spatial_nodes_geom
+    ON public.spatial_telemetry_nodes USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS public.compliance_alerts (
     alert_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -15,6 +30,7 @@ SELECT
     current_database() AS database_name,
     now() AS audit_timestamp,
     (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public') AS active_tables,
+    (SELECT count(*) FROM public.spatial_telemetry_nodes WHERE rce_verified = TRUE) AS verified_spatial_nodes,
     (SELECT count(*) FROM public.compliance_alerts WHERE circuit_breaker_tripped = TRUE) AS active_breaker_trips,
     (SELECT max(detected_at) FROM public.compliance_alerts) AS last_alert_timestamp;
 

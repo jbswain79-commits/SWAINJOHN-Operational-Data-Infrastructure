@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import sys
 import json
 import hashlib
 import subprocess
@@ -73,14 +74,38 @@ def tool_check_omb_m2521_gate(
     }
 
 
-if __name__ == "__main__":
-    print(json.dumps(tool_query_compliance_audit(), indent=2))
+def tool_query_spatial_nodes(lat: float, lon: float, radius_meters: float = 15000.0) -> dict:
+    """Queries PostGIS spatial_telemetry_nodes within radius_meters using ST_DWithin."""
+    lat_f = float(lat)
+    lon_f = float(lon)
+    rad_f = float(radius_meters)
+    sql = (
+        "SELECT coalesce(json_agg(t), '[]'::json) FROM ("
+        "SELECT node_id, jurisdiction, corridor_name, rce_verified, spatial_friction, "
+        f"ROUND(ST_Distance(geom, ST_SetSRID(ST_MakePoint({lon_f}, {lat_f}), 4326)::geography)::numeric, 1) AS distance_meters "
+        "FROM public.spatial_telemetry_nodes "
+        f"WHERE ST_DWithin(geom, ST_SetSRID(ST_MakePoint({lon_f}, {lat_f}), 4326)::geography, {rad_f}) "
+        "ORDER BY distance_meters ASC"
+        ") t;"
+    )
+    proc = subprocess.run(
+        ["psql", "-t", "-A", "-d", "swainjohn_db", "-c", sql],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {"status": "ERROR", "detail": proc.stderr.strip()}
+    nodes = json.loads(proc.stdout.strip())
+    return {
+        "status": "OK",
+        "query_center": {"lat": lat_f, "lon": lon_f, "radius_meters": rad_f},
+        "matched_count": len(nodes),
+        "nodes": nodes,
+    }
 
 
 def handle_mcp_stdio():
-    """Unbuffered JSON-RPC 2.0 stdio loop exposing RCE & compliance tools."""
-    import sys
-
+    """Unbuffered JSON-RPC 2.0 stdio loop exposing RCE, compliance & spatial tools."""
     tools_manifest = [
         {
             "name": "tool_verify_rce_frame",
@@ -115,6 +140,19 @@ def handle_mcp_stdio():
                     "variance",
                     "friction",
                 ],
+            },
+        },
+        {
+            "name": "tool_query_spatial_nodes",
+            "description": "Queries PostGIS spatial_telemetry_nodes within radius_meters via ST_DWithin.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "lat": {"type": "number"},
+                    "lon": {"type": "number"},
+                    "radius_meters": {"type": "number"},
+                },
+                "required": ["lat", "lon"],
             },
         },
     ]
@@ -162,6 +200,12 @@ def handle_mcp_stdio():
                     float(args.get("variance", 0.0)),
                     float(args.get("friction", 0.0)),
                 )
+            elif t_name == "tool_query_spatial_nodes":
+                out = tool_query_spatial_nodes(
+                    float(args.get("lat", 33.3806)),
+                    float(args.get("lon", -117.2511)),
+                    float(args.get("radius_meters", 15000.0)),
+                )
             else:
                 out = {"error": f"Unknown tool: {t_name}"}
             resp = {
@@ -176,5 +220,8 @@ def handle_mcp_stdio():
         sys.stdout.flush()
 
 
-if __name__ == "__main__" and "--stdio" in __import__("sys").argv:
-    handle_mcp_stdio()
+if __name__ == "__main__":
+    if "--stdio" in sys.argv:
+        handle_mcp_stdio()
+    else:
+        print(json.dumps(tool_query_spatial_nodes(33.3806, -117.2511, 15000.0), indent=2))
