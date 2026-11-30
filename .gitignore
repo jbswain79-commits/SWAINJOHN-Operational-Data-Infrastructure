@@ -1,0 +1,25 @@
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+*.crt
+*.p12
+certs/
+secrets/
+
+# Runtime Logs & Databases
+*.log
+*.sql.gz
+*.dump
+*.sqlite
+*.db
+pgdata/
+
+# Python & OS Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
