@@ -104,6 +104,36 @@ def tool_query_spatial_nodes(lat: float, lon: float, radius_meters: float = 1500
     }
 
 
+
+def tool_run_field_proximity_audit(lat: float = 33.7839, lon: float = -116.9586, limit: int = 5) -> dict:
+    """Computes nearest PostGIS observatory nodes via KNN (<->) from given or San Jacinto coordinates."""
+    lat_f = float(lat)
+    lon_f = float(lon)
+    lim = max(1, min(int(limit), 25))
+    sql = (
+        "SELECT coalesce(json_agg(t), '[]'::json) FROM ("
+        "SELECT node_id, jurisdiction, corridor_name, spatial_friction, rce_verified, "
+        f"ROUND(ST_Distance(geom, ST_SetSRID(ST_MakePoint({lon_f}, {lat_f}), 4326)::geography)::numeric, 1) AS distance_meters "
+        "FROM public.spatial_telemetry_nodes "
+        f"ORDER BY geom <-> ST_SetSRID(ST_MakePoint({lon_f}, {lat_f}), 4326)::geography LIMIT {lim}"
+        ") t;"
+    )
+    proc = subprocess.run(
+        ["psql", "-t", "-A", "-d", "swainjohn_db", "-c", sql],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {"status": "ERROR", "detail": proc.stderr.strip()}
+    nearest = json.loads(proc.stdout.strip())
+    return {
+        "status": "OK",
+        "reference_point": {"lat": lat_f, "lon": lon_f, "baseline": "San Jacinto / Custom WGS84"},
+        "returned_count": len(nearest),
+        "nearest_nodes": nearest,
+    }
+
+
 def handle_mcp_stdio():
     """Unbuffered JSON-RPC 2.0 stdio loop exposing RCE, compliance & spatial tools."""
     tools_manifest = [
