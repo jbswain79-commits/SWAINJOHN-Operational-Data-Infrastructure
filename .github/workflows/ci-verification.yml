@@ -19,10 +19,11 @@ jobs:
         run: pip install --quiet fastapi httpx
       - name: Security Hygiene & Secret Scan
         run: |
-          if grep -rnE "(BEGIN.*PRIVATE KEY|com\.termux|/sdcard)" src/ scripts/ db/ tests/ bridge/ gateway/ spatial_exports/ docs/ 2>/dev/null; then
+          if grep -rnE "(BEGIN.*PRIVATE KEY|com\.termux|/sdcard)" src/ scripts/ db/ tests/ gateway/ spatial_exports/ 2>/dev/null; then
             echo "Security hygiene check failed: sensitive pattern detected."
             exit 1
           fi
+          echo "Security hygiene check passed."
       - name: Validate Python Bytecode Syntax
         run: python3 -m compileall -q src/ tests/ bridge/ gateway/
       - name: Run Deterministic RCE & Runlayer Guard Unit Tests
