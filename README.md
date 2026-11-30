@@ -23,3 +23,22 @@
    ```bash
    python3 bridge/test_mcp_client.py
    ```
+
+---
+
+## Complete Module & Artifact Index (`v2.0.0-sop-comp-004-rev2`)
+
+| Path | Component Role | Key Capabilities & Standards |
+| :--- | :--- | :--- |
+| `bridge/runtime_guard_proxy.py` | Tier 3 Runlayer Guard Proxy | `STRICT_BLOCK` PBAC (`2026.11-NIST-800-171`), hidden-Unicode & credential leak filter (`HTTP 403`), `<14.85ms` / `300ms` latency breaker (`HTTP 503`). |
+| `bridge/config/mcp_governance_policy.json` | PBAC Governance Ruleset | Defines `TLS 1.3` (`ECDSA P-384` / `SHA-384`), latency ceilings, and `F0`–`F4` Fallout states. |
+| `gateway/gateway.py` | Tier 2 Spatial & Ledger Gateway | Loopback FastAPI ingestion endpoint (`/api/v1/spatial/verify-zone`) with nanosecond timestamps and `SHA-256` payload sealing. |
+| `src/mcp/swainjohn_mcp_extensions.py` | Zero-Trust MCP `stdio` Server | Unbuffered JSON-RPC 2.0 tool server exposing `ST_DWithin` geodesic radius lookups, indoor courthouse GIS queries, and `OMB M-25-21` gates. |
+| `db/rce_audit_views.sql` | PostGIS Audit & Alert Schema | Creates `public.v_rce_compliance_audit`, `public.compliance_alerts`, and `fn_audit_spatial_corridor()`. |
+| `db/seed_observatory_nodes.sql` | 176-Node Regional & USCG Seed | Reproducible `SRID 4326` telemetry nodes across Southern California corridors, USCG sectors, and Washington, D.C. |
+| `db/courthouse_indoor_zones.sql` | 258-Polygon Indoor GIS Layer | `GIST`-indexed polygons (`THE_WELL`, `BENCH_AREA`, `SECURE_CIRCULATION`) across 86 courtrooms (`434` total spatial records). |
+| `scripts/build_observatory_map.py` | Interactive Leaflet GIS Viewer | Generates a standalone dark-mode HTML/Leaflet map with layer toggles and instant sector zoom controls. |
+| `scripts/sanitize_for_external_review.sh` | External Review Packager | Strips device-specific paths/keys and bundles a `SHA-256`-verified evaluation `.tar.gz`. |
+| `docs/SOP_COMP_004_REV2.md` | Fallout Protocol Specification | Complete four-tier architecture and `F0`–`F4` deterministic escalation matrix. |
+| `docs/ARCHITECTURE.md` | RCE & Form SOGGY-011 Spec | Binary `12/16/32/32` byte-framing specification and regulatory crosswalk. |
+| `docker/Dockerfile` | Containerized Evaluation Build | Reproducible `python:3.12-slim` image bundling the Runlayer proxy, gateway, and synthetic WGS84 fixtures. |
