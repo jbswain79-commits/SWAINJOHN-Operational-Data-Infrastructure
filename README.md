@@ -26,7 +26,7 @@
 
 ---
 
-## Complete Module & Artifact Index (`v2.0.0-sop-comp-004-rev2`)
+## Complete Module & Artifact Index (`v2.2.0-sop-comp-004-rev2` — 464 Spatial Records)
 
 | Path | Component Role | Key Capabilities & Standards |
 | :--- | :--- | :--- |
@@ -36,6 +36,8 @@
 | `src/mcp/swainjohn_mcp_extensions.py` | Zero-Trust MCP `stdio` Server | Unbuffered JSON-RPC 2.0 tool server exposing `ST_DWithin` geodesic radius lookups, indoor courthouse GIS queries, and `OMB M-25-21` gates. |
 | `db/rce_audit_views.sql` | PostGIS Audit & Alert Schema | Creates `public.v_rce_compliance_audit`, `public.compliance_alerts`, and `fn_audit_spatial_corridor()`. |
 | `db/seed_observatory_nodes.sql` | 176-Node Regional & USCG Seed | Reproducible `SRID 4326` telemetry nodes across Southern California corridors, USCG sectors, and Washington, D.C. |
+| `db/seed_fbi_oig_nodes.sql` | 12-Node DOJ/FBI OIG Seed | Statutory `5 U.S.C. § 401` oversight endpoints across Washington D.C. HQ, Quantico OTD, San Diego, Los Angeles, and Riverside. |
+| `db/seed_multi_oig_nodes.sql` | 18-Node Multi-Agency OIG Seed | Treasury OIG, FDIC OIG, and GSA OIG (`GSAR 552.239-7001`) Fallout State `F4` escalation endpoints (`30` total OIG / `464` combined spatial records). |
 | `db/courthouse_indoor_zones.sql` | 258-Polygon Indoor GIS Layer | `GIST`-indexed polygons (`THE_WELL`, `BENCH_AREA`, `SECURE_CIRCULATION`) across 86 courtrooms (`434` total spatial records). |
 | `scripts/build_observatory_map.py` | Interactive Leaflet GIS Viewer | Generates a standalone dark-mode HTML/Leaflet map with layer toggles and instant sector zoom controls. |
 | `scripts/sanitize_for_external_review.sh` | External Review Packager | Strips device-specific paths/keys and bundles a `SHA-256`-verified evaluation `.tar.gz`. |
