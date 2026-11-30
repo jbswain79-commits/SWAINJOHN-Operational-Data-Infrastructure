@@ -1,0 +1,18 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-117.0000, 33.0000] },
+      "properties": {
+        "node_id": "00000000-0000-4000-8000-000000000101",
+        "parcel_apn": "APN-SYNTHETIC-001",
+        "system_load": "optimal",
+        "is_compliant": true,
+        "ledger_state": "SEALED",
+        "jurisdiction_code": "SYN_REG_01"
+      }
+    }
+  ]
+}

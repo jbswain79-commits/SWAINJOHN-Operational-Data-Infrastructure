@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWAINJOHN // HUMAN AGENCY AFFIRMATIVE INTELLIGENCE HUD (SOP-COMP-004 REV2)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: radial-gradient(circle at 50% 40%, #0b2239 0%, #040b14 100%); color: #d8f3ff; font-family: monospace; padding: 10px; }
+SHOWCASE="$HOME/SWAINJOHN_PUBLIC_SHOWCASE"
+
+cat << 'EOF' > "$SHOWCASE/docs/artex_hud_preview.html"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWAINJOHN // HUMAN AGENCY AFFIRMATIVE INTELLIGENCE HUD (SOP-COMP-004 REV2)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: radial-gradient(circle at 50% 40%, #0b2239 0%, #040b14 100%); color: #d8f3ff; font-family: monospace; padding: 10px; }
+  .deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; max-width: 1440px; margin: 0 auto; }
+  .panel { background: rgba(7, 22, 38, 0.88); border: 1px solid #1e6b8c; border-radius: 6px; padding: 10px; }
+  .phead { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #164e68; padding-bottom: 6px; margin-bottom: 8px; font-weight: bold; font-size: 12px; color: #7ce8ff; }
+  .pnum { background: #124863; border: 1px solid #38d6f5; color: #fff; padding: 1px 6px; border-radius: 3px; font-size: 11px; }
+  .banner { border: 1px solid #2ee59d; background: rgba(18, 72, 99, 0.45); text-align: center; padding: 6px; border-radius: 4px; font-weight: bold; font-size: 12px; color: #aef4ff; margin-bottom: 6px; }
+  .row { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px dashed #123c52; font-size: 11px; }
+  .ok { color: #2ee59d; font-weight: bold; }
+  .warn { color: #ff758f; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="panel">
+    <div class="phead"><span class="pnum">1</span> CORE ARCHITECTURE MISSION</div>
+    <div class="banner">HUMAN AGENCY AFFIRMATIVE INTELLIGENCE</div>
+    <div class="row"><span>Observatory Ledger</span><span class="ok">15,008 SEALED</span></div>
+    <div class="row"><span>20-Sector Entity Topology</span><span class="ok">600 NODES</span></div>
+    <div class="row"><span>Courthouse GIS Geofences</span><span class="ok">258 ZONES</span></div>
+    <div class="row"><span>Active MCP Tool Registry</span><span class="ok">21/21 ACTIVE</span></div>
+  </div>
+  <div class="panel">
+    <div class="phead"><span class="pnum">2</span> FOUR-TIER ZERO-EGRESS STACK</div>
+    <div class="row"><span>Tier 4: Nginx TLS 1.3 mTLS (8443)</span><span class="ok">ECDSA P-384</span></div>
+    <div class="row"><span>Tier 3: Runlayer Guard Proxy (8444)</span><span class="ok">STRICT_BLOCK</span></div>
+    <div class="row"><span>Tier 2: FastAPI Spatial Gateway (8081)</span><span class="ok">ONLINE</span></div>
+    <div class="row"><span>Tier 1: PostGIS Spatial Ledger (5432)</span><span class="ok">EPSG:4326</span></div>
+  </div>
+  <div class="panel">
+    <div class="phead"><span class="pnum">3</span> CIRCUIT BREAKER &amp; FALLOUT GATES</div>
+    <div class="row"><span>Native Linux Reflex Ceiling</span><span class="ok">&lt;14.85ms</span></div>
+    <div class="row"><span>Mobile Enclave Edge Ceiling</span><span class="ok">300.0ms</span></div>
+    <div class="row"><span>Clock Skew Guard</span><span class="ok">~2.0s MAX</span></div>
+    <div class="row"><span>Quarantined Drift Record</span><span class="warn">FLAG-RCE-001 (F2)</span></div>
+  </div>
+</div>
+</body>
+</html>

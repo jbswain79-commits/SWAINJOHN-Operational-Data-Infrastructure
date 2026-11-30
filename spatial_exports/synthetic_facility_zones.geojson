@@ -1,0 +1,22 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-117.0010, 33.0010], [-117.0010, 33.0020], [-117.0000, 33.0020], [-117.0000, 33.0010], [-117.0010, 33.0010]]]
+      },
+      "properties": {
+        "courthouse_name": "Synthetic Regional Facility A",
+        "department_code": "DEPT-101",
+        "zone_type": "THE_WELL",
+        "ledger_state": "SEALED",
+        "telemetry_filter": "SOGGY-011",
+        "jurisdiction_code": "SYN_REG_01",
+        "is_non_navigable_easement": true
+      }
+    }
+  ]
+}

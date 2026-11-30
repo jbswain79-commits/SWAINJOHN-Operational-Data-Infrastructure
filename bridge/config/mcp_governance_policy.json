@@ -1,0 +1,14 @@
+{
+  "policy_version": "2026.11-NIST-800-171",
+  "sop_revision": "SOP-COMP-004_20261120_REV2",
+  "enforcement_mode": "STRICT_BLOCK",
+  "max_processing_latency_ms": 300.0,
+  "edge_reflex_target_ms": 14.85,
+  "tls_profile": {
+    "protocol": "TLSv1.3",
+    "curve": "secp384r1",
+    "digest": "SHA-384",
+    "mutual_auth_required": true
+  },
+  "fallout_states": ["F0_NOMINAL", "F1_INGRESS_REJECT", "F2_QUARANTINE", "F3_ZEROIZATION", "F4_FALLOUT_EXPORT"]
+}

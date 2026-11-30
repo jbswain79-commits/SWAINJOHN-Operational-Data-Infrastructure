@@ -1,0 +1,19 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": 1,
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-117.0500, 33.0500], [-116.9500, 33.0500], [-116.9500, 32.9500], [-117.0500, 32.9500], [-117.0500, 33.0500]]]
+      },
+      "properties": {
+        "zone_id": 1,
+        "zone_type": "municipality",
+        "municipality_name": "Synthetic Zone Alpha",
+        "statutory_reference": "SYN-BOUNDARY-01"
+      }
+    }
+  ]
+}
