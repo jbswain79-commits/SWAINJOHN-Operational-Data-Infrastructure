@@ -86,7 +86,7 @@ L.tileLayer('https://{{s}}.{tile_host}/dark_all/{{z}}/{{x}}/{{y}}{{r}}.png', {{
 
 function nodeColor(jur) {{
   if (jur.startsWith('USCG')) return '#38d6f5';
-  if (jur.startsWith('FED')) return '#ffd166';
+  if (jur.startsWith('DOJ-OIG-FBI') || jur.startsWith('FED')) return '#ffb703';
   return '#2ee59d';
 }}
 
