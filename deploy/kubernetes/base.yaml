@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: swainjohn
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: swainjohn-runtime
+  namespace: swainjohn
+data:
+  MAX_PROCESSING_LATENCY_MS: "300.0"
+  POLICY_VERSION: "2026.11-NIST-800-171"
+  ENFORCEMENT_MODE: "STRICT_BLOCK"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: runtime
+  namespace: swainjohn
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: swainjohn
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      serviceAccountName: runtime
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: ghcr.io/jbswain79-commits/swainjohn:REPLACE_WITH_IMMUTABLE_TAG
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "gateway.gateway:app", "--host", "0.0.0.0", "--port", "8081"]
+          ports: [{name: http, containerPort: 8081}]
+          envFrom: [{configMapRef: {name: swainjohn-runtime}}]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: swainjohn-secrets, key: database-url}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: swainjohn
+spec:
+  selector: {app: gateway}
+  ports: [{name: http, port: 8081, targetPort: 8081}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guard
+  namespace: swainjohn
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: guard}
+  template:
+    metadata:
+      labels: {app: guard}
+    spec:
+      serviceAccountName: runtime
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: guard
+          image: ghcr.io/jbswain79-commits/swainjohn:REPLACE_WITH_IMMUTABLE_TAG
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "bridge.runtime_guard_proxy:app", "--host", "0.0.0.0", "--port", "8444"]
+          ports: [{name: http, containerPort: 8444}]
+          envFrom: [{configMapRef: {name: swainjohn-runtime}}]
+          env:
+            - name: GATEWAY_UPSTREAM_URL
+              value: http://gateway:8081
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: guard
+  namespace: swainjohn
+spec:
+  type: ClusterIP
+  selector: {app: guard}
+  ports: [{name: http, port: 8444, targetPort: 8444}]
