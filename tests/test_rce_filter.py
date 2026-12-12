@@ -50,7 +50,7 @@ def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
 class TestSWAINJOHNCore(unittest.TestCase):
     def test_acronym_integrity(self):
         words = DEFINITION.split()
-        initials = "".join(w for w in words)
+        initials = "".join(w[0] for w in words)
         self.assertEqual(initials, ACRONYM)
 
     def test_valid_soggy011_frame(self):
