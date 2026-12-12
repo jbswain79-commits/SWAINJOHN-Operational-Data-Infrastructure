@@ -35,7 +35,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    command: ["uvicorn", "bridge.runtime_guard_proxy:app", "--host", "0.0.0.0", "--port", "8444"]
+    command: ["uvicorn", "runtime_guard_proxy:app", "--host", "0.0.0.0", "--port", "8444"]
     restart: unless-stopped
     environment:
       MAX_PROCESSING_LATENCY_MS: ${MAX_PROCESSING_LATENCY_MS:-300.0}
