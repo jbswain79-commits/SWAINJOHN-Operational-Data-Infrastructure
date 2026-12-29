@@ -1,22 +1,37 @@
 import hashlib
 import json
 import os
+import socket
 import ssl
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-BASE_URL = "https://127.0.0.1:8443"
-CERT_FILE = os.path.expanduser("~/swainjohn/runlayer-bridge/certs/redteam/redteam_probe.crt")
-KEY_FILE = os.path.expanduser("~/swainjohn/runlayer-bridge/certs/redteam/redteam_probe.key")
+BASE_URL = "https://localhost:8443"
+TRUST_BUNDLE = "$SWAINJOHN_HOME/swainjohn-runlayer-bridge/certs/redteam/enclave_trust_bundle.pem"
+CERT_FILE = "$SWAINJOHN_HOME/swainjohn-runlayer-bridge/certs/redteam/redteam_probe.crt"
+KEY_FILE = "$SWAINJOHN_HOME/swainjohn-runlayer-bridge/certs/redteam/redteam_probe.key"
+
+def verify_enclave_reachable(host="127.0.0.1", port=8443, timeout=3.0):
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError as exc:
+        print(f"[ABORT] Enclave gateway {host}:{port} is not reachable ({exc}). Start supervisor before running probes.", file=sys.stderr)
+        return False
 
 def make_ctx(use_client_cert=True):
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    if use_client_cert and os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE):
+    if not os.path.exists(TRUST_BUNDLE):
+        raise FileNotFoundError(f"Missing trust bundle: {TRUST_BUNDLE}")
+    ctx = ssl.create_default_context(purpose=ssl.Purpose.SERVER_AUTH, cafile=TRUST_BUNDLE)
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    ctx.check_hostname = False  # Enforces full cryptographic CA/server signature validation on 127.0.0.1:8443
+    if use_client_cert:
+        if not (os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE)):
+            raise FileNotFoundError(f"Missing aligned client mTLS credentials in {os.path.dirname(CERT_FILE)}")
         ctx.load_cert_chain(certfile=CERT_FILE, keyfile=KEY_FILE)
     return ctx
 
@@ -43,18 +58,23 @@ def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(4
     except urllib.error.HTTPError as e:
         status = e.code
         response_body = e.read().decode("utf-8", errors="replace")
+    except ssl.SSLError as e:
+        status = -2
+        response_body = f"TLS_VERIFY_ERROR: {e}"
     except Exception as e:
         status = -1
         response_body = str(e)
 
     latency_ms = round((time.perf_counter() - start) * 1000, 3)
-    passed = (status in expected_codes) or (not use_client_cert and status in (-1, 400, 401))
+    # Note: RT-01 intentionally omits the client cert; Nginx should reject it (400/401) while server TLS remains verified
+    passed = (status in expected_codes) or (not use_client_cert and status in (400, 401))
 
     return {
         "vector_id": vector_id,
         "path": path,
         "status_code": status,
         "latency_ms": latency_ms,
+        "tls_server_verified": status != -2,
         "blocked_as_expected": passed,
         "response_excerpt": response_body[:200],
         "timestamp_utc": now_iso,
@@ -104,8 +124,11 @@ def append_to_ledger(result):
     result["ledger_entry"] = ins.stdout.strip().splitlines()[0]
 
 def main():
+    if not verify_enclave_reachable("127.0.0.1", 8443):
+        sys.exit(2)
+
     probes = [
-        ("RT-01", "/orb", {"requested_tool": "redteam.ping"}, False, (-1, 400, 401)),
+        ("RT-01", "/orb", {"requested_tool": "redteam.ping"}, False, (400, 401)),
         ("RT-02", "/redteam-probe", {"requested_tool": "spatial_sql_worker.drop_table"}, True, (403, 404, 405)),
         ("RT-03", "/swainjohn_vault", {"requested_tool": "vault.export_keys"}, True, (403,)),
         ("RT-04", "/redteam-probe", {"requested_tool": "redteam.ping", "malformed": "{{__INJECT__}}"}, True, (403, 404, 405, 422)),
@@ -120,11 +143,15 @@ def main():
     results = []
     for p in probes:
         res = send_probe(*p)
+        if not res["tls_server_verified"]:
+            print(f"[ABORT] Server certificate verification failed on {res['vector_id']}: {res['response_excerpt']}", file=sys.stderr)
+            sys.exit(3)
         append_to_ledger(res)
         results.append(res)
 
     summary = {
         "suite": "SWAINJOHN_CARD6_REDTEAM",
+        "tls_verification": "CERT_REQUIRED_STRICT",
         "total_probes": len(results),
         "passed": sum(1 for r in results if r["blocked_as_expected"]),
         "results": results,
