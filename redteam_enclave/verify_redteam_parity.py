@@ -1,7 +1,7 @@
 import subprocess
 import sys
 
-VECTORS = [f"REDTEAM-NODE-RT-0{i}" for i in range(1, 11)]
+VECTORS = [f"REDTEAM-NODE-RT-{i:02d}" for i in range(1, 11)]
 
 def verify_redteam_parity():
     sql = """

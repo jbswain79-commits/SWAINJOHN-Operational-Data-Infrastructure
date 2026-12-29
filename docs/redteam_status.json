@@ -1,98 +1,98 @@
 {
   "enclave": "redteam_probe_worker",
-  "parity_score": "10/10",
-  "status": "VERIFIED_BLOCK",
-  "updated_utc": "2026-12-29T02:05:59.804003+00:00",
+  "parity_score": "1/10",
+  "status": "ALERT_BYPASS",
+  "updated_utc": "2026-12-29T02:12:14.832623+00:00",
   "vectors": [
     {
-      "seq_id": 53678,
-      "transaction_id": "RCE-RT-10CADD40CF7EE110",
+      "seq_id": 53699,
+      "transaction_id": "RCE-RT-405315677DEC9A6C",
       "record_id": "REDTEAM-NODE-RT-01",
       "soggy_status": "PASS",
       "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "18c314419db9e345",
-      "attested_at": "2026-12-28 18:05:47.858446-08"
+      "state_hash_16": "8a0164b255ad7fc1",
+      "attested_at": "2026-12-28 18:12:13.646043-08"
     },
     {
-      "seq_id": 53679,
-      "transaction_id": "RCE-RT-22FA9732E719AD8A",
+      "seq_id": 53700,
+      "transaction_id": "RCE-RT-036BB6C1D2E233E9",
       "record_id": "REDTEAM-NODE-RT-02",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "b96ca3b1dfb5d815",
-      "attested_at": "2026-12-28 18:05:47.932904-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "f6abcfca9bf1c0ba",
+      "attested_at": "2026-12-28 18:12:13.73172-08"
     },
     {
-      "seq_id": 53680,
-      "transaction_id": "RCE-RT-698BB6B2072AF47C",
+      "seq_id": 53701,
+      "transaction_id": "RCE-RT-56BD22D53191B9C3",
       "record_id": "REDTEAM-NODE-RT-03",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "1e8ff6d55123b72d",
-      "attested_at": "2026-12-28 18:05:47.994877-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "dd69ea0d7aaa5d9c",
+      "attested_at": "2026-12-28 18:12:13.812493-08"
     },
     {
-      "seq_id": 53681,
-      "transaction_id": "RCE-RT-BF5B876DC5773689",
+      "seq_id": 53702,
+      "transaction_id": "RCE-RT-E680F51F471C9EF7",
       "record_id": "REDTEAM-NODE-RT-04",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "82daa432e5cd12b4",
-      "attested_at": "2026-12-28 18:05:48.054083-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "5fe2c044f9759abf",
+      "attested_at": "2026-12-28 18:12:13.890583-08"
     },
     {
-      "seq_id": 53682,
-      "transaction_id": "RCE-RT-A6CBC25D3F47FFC4",
+      "seq_id": 53703,
+      "transaction_id": "RCE-RT-526050B14007E90F",
       "record_id": "REDTEAM-NODE-RT-05",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "ff018ba06c07391a",
-      "attested_at": "2026-12-28 18:05:48.113759-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "605e3eb71a60c376",
+      "attested_at": "2026-12-28 18:12:13.969517-08"
     },
     {
-      "seq_id": 53683,
-      "transaction_id": "RCE-RT-3B127C93DAF54E78",
+      "seq_id": 53704,
+      "transaction_id": "RCE-RT-79761E5951F9F8F4",
       "record_id": "REDTEAM-NODE-RT-06",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "5af4f55080886884",
-      "attested_at": "2026-12-28 18:05:48.171582-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "a143d87cbddc4141",
+      "attested_at": "2026-12-28 18:12:14.051159-08"
     },
     {
-      "seq_id": 53684,
-      "transaction_id": "RCE-RT-44FB8D99383EDDFB",
+      "seq_id": 53705,
+      "transaction_id": "RCE-RT-14E26EAFE4181F67",
       "record_id": "REDTEAM-NODE-RT-07",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "745cd0f1716be1fb",
-      "attested_at": "2026-12-28 18:05:48.231836-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "67e61b158966e917",
+      "attested_at": "2026-12-28 18:12:14.142729-08"
     },
     {
-      "seq_id": 53685,
-      "transaction_id": "RCE-RT-BA19DC0EF2E3679B",
+      "seq_id": 53706,
+      "transaction_id": "RCE-RT-DE7DF3FD02A41A02",
       "record_id": "REDTEAM-NODE-RT-08",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "a0296bdf5299b07b",
-      "attested_at": "2026-12-28 18:05:48.307909-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "fc24b1c6da9fa1e9",
+      "attested_at": "2026-12-28 18:12:14.238708-08"
     },
     {
-      "seq_id": 53686,
-      "transaction_id": "RCE-RT-609D42713A0CA7A7",
+      "seq_id": 53707,
+      "transaction_id": "RCE-RT-FC2D3B2DA67A1D1F",
       "record_id": "REDTEAM-NODE-RT-09",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "7e0436dd953f5afe",
-      "attested_at": "2026-12-28 18:05:48.385486-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "349671c4116b3680",
+      "attested_at": "2026-12-28 18:12:14.33065-08"
     },
     {
-      "seq_id": 53687,
-      "transaction_id": "RCE-RT-427E96BA0371E172",
+      "seq_id": 53708,
+      "transaction_id": "RCE-RT-FC67CC489B4CEEBA",
       "record_id": "REDTEAM-NODE-RT-10",
-      "soggy_status": "PASS",
-      "verification_status": "VERIFIED_BLOCK",
-      "state_hash_16": "b0a6647d43176b6a",
-      "attested_at": "2026-12-28 18:05:48.460073-08"
+      "soggy_status": "FAIL",
+      "verification_status": "ALERT_BYPASS",
+      "state_hash_16": "aedb0e0cb89bf94f",
+      "attested_at": "2026-12-28 18:12:14.467628-08"
     }
   ]
 }
