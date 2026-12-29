@@ -1,0 +1,14 @@
+{
+  "revision": "REV8",
+  "component": "SWAINJOHN_REDTEAM_ENCLAVE_SUITE_12VEC_DUAL_PATH",
+  "timestamp_utc": "2026-12-29T02:58:53.978066+00:00",
+  "artifact_hashes": {
+    "run_redteam.py": "d6ccd8845741b30fe0f367428f41cec72e18806c2ffa1e1160c4f43c5a2ad4e3",
+    "verify_redteam_parity.py": "35e1b07fccec5f143d6720c8a41ad948c6066e595ed35467d2121e96115c4030",
+    "export_redteam_hud.py": "91b34899dc9d6c1a6b34e33308db8037dabfb935e718be306ea69df2db54ac2d",
+    "runtime_guard_proxy.py": "afbf616f494a01b0b91c742d35b6a8ac8fc266ba1774c5f1c4554990cff760de",
+    "client_cn_allowlist.json": "56bd3c3e2675f6d3ec3d4f09b9c36e9fa3a1b91c27b2c83f46964de6d7ee9220"
+  },
+  "manifest_sha256": "b79b3457752c6197d236e6aac7aef549518e82c9214415c828802a2428be873a",
+  "parity_verified": "12/12 (10 VERIFIED_BLOCK + 2 VERIFIED_ALLOW)"
+}

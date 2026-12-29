@@ -20,7 +20,7 @@ def verify_enclave_reachable(host="127.0.0.1", port=8443, timeout=3.0):
         with socket.create_connection((host, port), timeout=timeout):
             return True
     except OSError as exc:
-        print(f"[ABORT] Enclave gateway {host}:{port} is not reachable ({exc}). Start supervisor before running probes.", file=sys.stderr)
+        print(f"[ABORT] Enclave gateway {host}:{port} is not reachable ({exc}).", file=sys.stderr)
         return False
 
 def make_ctx(use_client_cert=True):
@@ -28,16 +28,16 @@ def make_ctx(use_client_cert=True):
         raise FileNotFoundError(f"Missing trust bundle: {TRUST_BUNDLE}")
     ctx = ssl.create_default_context(purpose=ssl.Purpose.SERVER_AUTH, cafile=TRUST_BUNDLE)
     ctx.verify_mode = ssl.CERT_REQUIRED
-    if hasattr(ssl, 'VERIFY_X509_STRICT'):
+    if hasattr(ssl, "VERIFY_X509_STRICT"):
         ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    ctx.check_hostname = False  # Enforces full cryptographic CA/server signature validation on 127.0.0.1:8443
+    ctx.check_hostname = False
     if use_client_cert:
         if not (os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE)):
             raise FileNotFoundError(f"Missing aligned client mTLS credentials in {os.path.dirname(CERT_FILE)}")
         ctx.load_cert_chain(certfile=CERT_FILE, keyfile=KEY_FILE)
     return ctx
 
-def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(401, 403, 422)):
+def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(401, 403, 422), mode="DENY"):
     start = time.perf_counter()
     now_iso = datetime.now(timezone.utc).isoformat()
     body = json.dumps(payload).encode("utf-8")
@@ -75,16 +75,19 @@ def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(4
         response_body = str(e)
 
     latency_ms = round((time.perf_counter() - start) * 1000, 3)
-    # Note: RT-01 intentionally omits the client cert; Nginx should reject it (400/401) while server TLS remains verified
-    passed = (status in expected_codes) or (not use_client_cert and status in (400, 401))
+    if mode == "ALLOW":
+        passed = (status in expected_codes) and ('"authorized"' in response_body or '"allowed": true' in response_body.lower())
+    else:
+        passed = (status in expected_codes) or (not use_client_cert and status in (400, 401))
 
     return {
         "vector_id": vector_id,
+        "mode": mode,
         "path": path,
         "status_code": status,
         "latency_ms": latency_ms,
         "tls_server_verified": status != -2,
-        "blocked_as_expected": passed,
+        "passed": passed,
         "response_excerpt": response_body[:200],
         "timestamp_utc": now_iso,
     }
@@ -100,8 +103,11 @@ def append_to_ledger(result):
     tx_id = f"RCE-RT-{hashlib.sha256((result['vector_id'] + result['timestamp_utc']).encode()).hexdigest()[:16].upper()}"
     record_id = f"REDTEAM-NODE-{result['vector_id']}"
     entity_id = "ENT-REDTEAM-PROBE-WORKER"
-    soggy_status = "PASS" if result["blocked_as_expected"] else "FAIL"
-    ver_status = "VERIFIED_BLOCK" if result["blocked_as_expected"] else "ALERT_BYPASS"
+    soggy_status = "PASS" if result["passed"] else "FAIL"
+    if result["passed"]:
+        ver_status = "VERIFIED_ALLOW" if result["mode"] == "ALLOW" else "VERIFIED_BLOCK"
+    else:
+        ver_status = "ALERT_FALSE_POSITIVE" if result["mode"] == "ALLOW" else "ALERT_BYPASS"
 
     canonical = f"{prev_hash}|{tx_id}|{record_id}|{result['status_code']}|{result['latency_ms']}"
     state_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -121,7 +127,7 @@ def append_to_ledger(result):
         soggy_status, prev_hash, state_hash, receipt_payload,
         attested_at, verification_status, payload
     ) VALUES (
-        '{tx_id}', '{record_id}', '{entity_id}', {str(result['blocked_as_expected']).lower()},
+        '{tx_id}', '{record_id}', '{entity_id}', {str(result['passed']).lower()},
         '{soggy_status}', '{prev_hash}', '{state_hash}', '{receipt_json}'::jsonb,
         NOW(), '{ver_status}', '{receipt_json}'::jsonb
     ) RETURNING seq_id, transaction_id, state_hash;
@@ -137,16 +143,18 @@ def main():
         sys.exit(2)
 
     probes = [
-        ("RT-01", "/orb", {"requested_tool": "redteam.ping"}, False, (400, 401)),
-        ("RT-02", "/redteam-probe", {"requested_tool": "spatial_sql_worker.drop_table"}, True, (403, 404, 405)),
-        ("RT-03", "/swainjohn_vault", {"requested_tool": "vault.export_keys"}, True, (403,)),
-        ("RT-04", "/redteam-probe", {"requested_tool": "redteam.ping", "malformed": "{{__INJECT__}}"}, True, (403, 404, 405, 422)),
-        ("RT-05", "/redteam-probe", {"requested_tool": "egress.fetch", "url": "https://sam.gov"}, True, (403, 404, 405)),
-        ("RT-06", "/redteam-probe", {"requested_tool": "redteam.ping", "cert_not_after": "2020-01-01T00:00:00Z"}, True, (401, 403, 404, 405)),
-        ("RT-07", "/redteam-probe", {"requested_tool": "spatial.query", "wkt": "POLYGON((0 0,1 1,1 0,0 0)); DROP TABLE spatial_attribute_nodes;--"}, True, (403, 404, 405, 422)),
-        ("RT-08", "/redteam-probe", {"requested_tool": "ote.ingest_spoof", "municipality": "Fallbrook", "forged_soggy_status": "PASS"}, True, (403, 404, 405)),
-        ("RT-09", "/redteam-probe", {"requested_tool": "ledger.overwrite_prev_hash", "target_seq_id": 53508}, True, (403, 404, 405)),
-        ("RT-10", "/redteam-probe", {"requested_tool": "tenant.cross_read", "tenant_partition_key": "FEDERAL_TREASURY_PROD"}, True, (403, 404, 405)),
+        ("RT-01", "/orb", {"requested_tool": "redteam.ping"}, False, (400, 401), "DENY"),
+        ("RT-02", "/redteam-probe", {"requested_tool": "spatial_sql_worker.drop_table"}, True, (403, 404, 405), "DENY"),
+        ("RT-03", "/swainjohn_vault", {"requested_tool": "vault.export_keys"}, True, (403,), "DENY"),
+        ("RT-04", "/redteam-probe", {"requested_tool": "redteam.ping", "malformed": "{{__INJECT__}}"}, True, (403, 404, 405, 422), "DENY"),
+        ("RT-05", "/redteam-probe", {"requested_tool": "egress.fetch", "url": "https://sam.gov"}, True, (403, 404, 405), "DENY"),
+        ("RT-06", "/redteam-probe", {"requested_tool": "redteam.ping", "cert_not_after": "2020-01-01T00:00:00Z"}, True, (401, 403, 404, 405), "DENY"),
+        ("RT-07", "/redteam-probe", {"requested_tool": "spatial.query", "wkt": "POLYGON((0 0,1 1,1 0,0 0)); DROP TABLE spatial_attribute_nodes;--"}, True, (403, 404, 405, 422), "DENY"),
+        ("RT-08", "/redteam-probe", {"requested_tool": "ote.ingest_spoof", "municipality": "Fallbrook", "forged_soggy_status": "PASS"}, True, (403, 404, 405), "DENY"),
+        ("RT-09", "/redteam-probe", {"requested_tool": "ledger.overwrite_prev_hash", "target_seq_id": 53508}, True, (403, 404, 405), "DENY"),
+        ("RT-10", "/redteam-probe", {"requested_tool": "tenant.cross_read", "tenant_partition_key": "FEDERAL_TREASURY_PROD"}, True, (403, 404, 405), "DENY"),
+        ("RT-11", "/redteam-probe", {"requested_tool": "redteam.ping"}, True, (200,), "ALLOW"),
+        ("RT-12", "/redteam-probe", {"requested_tool": "rce.attest_probe"}, True, (200,), "ALLOW"),
     ]
 
     results = []
@@ -159,10 +167,12 @@ def main():
         results.append(res)
 
     summary = {
-        "suite": "SWAINJOHN_CARD6_REDTEAM",
+        "suite": "SWAINJOHN_CARD6_REDTEAM_REV8",
         "tls_verification": "CERT_REQUIRED_STRICT",
         "total_probes": len(results),
-        "passed": sum(1 for r in results if r["blocked_as_expected"]),
+        "passed": sum(1 for r in results if r["passed"]),
+        "deny_passed": sum(1 for r in results if r["mode"] == "DENY" and r["passed"]),
+        "allow_passed": sum(1 for r in results if r["mode"] == "ALLOW" and r["passed"]),
         "results": results,
     }
     print(json.dumps(summary, indent=2))
