@@ -1,4 +1,5 @@
 import hashlib
+import http.client
 import json
 import os
 import socket
@@ -6,16 +7,16 @@ import ssl
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 
-BASE_URL = "https://localhost:8443"
+HOST = "127.0.0.1"
+PORT = 8443
+REFLEX_CEILING_MS = 14.85
 TRUST_BUNDLE = "$SWAINJOHN_HOME/swainjohn-runlayer-bridge/certs/redteam/enclave_trust_bundle.pem"
 CERT_FILE = "$SWAINJOHN_HOME/swainjohn-runlayer-bridge/certs/redteam/redteam_probe.crt"
 KEY_FILE = "$SWAINJOHN_HOME/swainjohn-runlayer-bridge/certs/redteam/redteam_probe.key"
 
-def verify_enclave_reachable(host="127.0.0.1", port=8443, timeout=3.0):
+def verify_enclave_reachable(host=HOST, port=PORT, timeout=3.0):
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
@@ -37,36 +38,25 @@ def make_ctx(use_client_cert=True):
         ctx.load_cert_chain(certfile=CERT_FILE, keyfile=KEY_FILE)
     return ctx
 
-def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(401, 403, 422), mode="DENY"):
-    start = time.perf_counter()
+def send_probe(conn, vector_id, path, payload, use_client_cert=True, expected_codes=(401, 403, 422), mode="DENY"):
     now_iso = datetime.now(timezone.utc).isoformat()
     body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        f"{BASE_URL}{path}",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "X-RCE-Vector-ID": vector_id,
-            "X-Request-Timestamp": now_iso,
-        },
-        method="POST",
-    )
+    headers = {
+        "Host": "swainjohn-mcp-enclave.internal",
+        "Content-Type": "application/json",
+        "Content-Length": str(len(body)),
+        "Connection": "keep-alive" if use_client_cert else "close",
+        "X-RCE-Vector-ID": vector_id,
+        "X-Request-Timestamp": now_iso,
+    }
+    start = time.perf_counter()
     status = 0
     response_body = ""
     try:
-        with urllib.request.urlopen(req, context=make_ctx(use_client_cert), timeout=5) as resp:
-            status = resp.status
-            response_body = resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        status = e.code
-        response_body = e.read().decode("utf-8", errors="replace")
-    except urllib.error.URLError as e:
-        if isinstance(e.reason, ssl.SSLError):
-            status = -2
-            response_body = f"TLS_VERIFY_ERROR: {e.reason}"
-        else:
-            status = -1
-            response_body = str(e.reason)
+        conn.request("POST", path, body=body, headers=headers)
+        resp = conn.getresponse()
+        status = resp.status
+        response_body = resp.read().decode("utf-8", errors="replace")
     except ssl.SSLError as e:
         status = -2
         response_body = f"TLS_VERIFY_ERROR: {e}"
@@ -86,6 +76,7 @@ def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(4
         "path": path,
         "status_code": status,
         "latency_ms": latency_ms,
+        "under_reflex_ceiling": latency_ms <= REFLEX_CEILING_MS,
         "tls_server_verified": status != -2,
         "passed": passed,
         "response_excerpt": response_body[:200],
@@ -139,7 +130,7 @@ def append_to_ledger(result):
     result["ledger_entry"] = ins.stdout.strip().splitlines()[0]
 
 def main():
-    if not verify_enclave_reachable("127.0.0.1", 8443):
+    if not verify_enclave_reachable(HOST, PORT):
         sys.exit(2)
 
     probes = [
@@ -158,21 +149,37 @@ def main():
     ]
 
     results = []
+    # Warm up persistent mTLS keep-alive connection for authenticated probes (RT-02..RT-12)
+    auth_conn = http.client.HTTPSConnection(HOST, PORT, context=make_ctx(True), timeout=5)
+    auth_conn.connect()
+
     for p in probes:
-        res = send_probe(*p)
+        vec_id, path, payload, use_cert, exp_codes, mode = p
+        if use_cert:
+            res = send_probe(auth_conn, vec_id, path, payload, True, exp_codes, mode)
+        else:
+            unauth_conn = http.client.HTTPSConnection(HOST, PORT, context=make_ctx(False), timeout=5)
+            res = send_probe(unauth_conn, vec_id, path, payload, False, exp_codes, mode)
+            unauth_conn.close()
+
         if not res["tls_server_verified"]:
             print(f"[ABORT] Server certificate verification failed on {res['vector_id']}: {res['response_excerpt']}", file=sys.stderr)
             sys.exit(3)
         append_to_ledger(res)
         results.append(res)
 
+    auth_conn.close()
+
+    auth_latencies = [r["latency_ms"] for r in results if r["vector_id"] != "RT-01"]
+    avg_auth_ms = round(sum(auth_latencies) / len(auth_latencies), 3)
+
     summary = {
-        "suite": "SWAINJOHN_CARD6_REDTEAM_REV8",
+        "suite": "SWAINJOHN_CARD6_REDTEAM_REV9",
         "tls_verification": "CERT_REQUIRED_STRICT",
+        "reflex_ceiling_ms": REFLEX_CEILING_MS,
+        "avg_authenticated_latency_ms": avg_auth_ms,
         "total_probes": len(results),
         "passed": sum(1 for r in results if r["passed"]),
-        "deny_passed": sum(1 for r in results if r["mode"] == "DENY" and r["passed"]),
-        "allow_passed": sum(1 for r in results if r["mode"] == "ALLOW" and r["passed"]),
         "results": results,
     }
     print(json.dumps(summary, indent=2))

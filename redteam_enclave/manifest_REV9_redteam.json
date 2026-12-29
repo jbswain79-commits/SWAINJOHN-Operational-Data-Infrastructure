@@ -1,0 +1,16 @@
+{
+  "revision": "REV9",
+  "component": "SWAINJOHN_REDTEAM_ENCLAVE_SUITE_REFLEX_DRAWER",
+  "timestamp_utc": "2026-12-29T03:34:24.574499+00:00",
+  "artifact_hashes": {
+    "run_redteam.py": "a0378b0af7821d4ecbee47ef4b16270ad0abbe67fac5656b7ae3193af8859759",
+    "verify_redteam_parity.py": "35e1b07fccec5f143d6720c8a41ad948c6066e595ed35467d2121e96115c4030",
+    "export_redteam_hud.py": "fbd18d12d8c0bcb130c66272256a856e9e06b6c3754b4f8b996855d65853703f",
+    "runtime_guard_proxy.py": "afbf616f494a01b0b91c742d35b6a8ac8fc266ba1774c5f1c4554990cff760de",
+    "auth_gate.py": "37daef4674f9889f12a481ed68f601bac9357ec985665e744d8cef9bd467d034"
+  },
+  "manifest_sha256": "d477cddaf4a909181a8e7cf1bdab95c0a2e0d232ea9fe2c2cf1c054845d9f997",
+  "avg_authenticated_latency_ms": 11.37,
+  "reflex_ceiling_ms": 14.85,
+  "parity_verified": "12/12 (10 VERIFIED_BLOCK + 2 VERIFIED_ALLOW)"
+}
