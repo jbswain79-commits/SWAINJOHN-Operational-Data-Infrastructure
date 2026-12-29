@@ -28,6 +28,8 @@ def make_ctx(use_client_cert=True):
         raise FileNotFoundError(f"Missing trust bundle: {TRUST_BUNDLE}")
     ctx = ssl.create_default_context(purpose=ssl.Purpose.SERVER_AUTH, cafile=TRUST_BUNDLE)
     ctx.verify_mode = ssl.CERT_REQUIRED
+    if hasattr(ssl, 'VERIFY_X509_STRICT'):
+        ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
     ctx.check_hostname = False  # Enforces full cryptographic CA/server signature validation on 127.0.0.1:8443
     if use_client_cert:
         if not (os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE)):
@@ -58,6 +60,13 @@ def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(4
     except urllib.error.HTTPError as e:
         status = e.code
         response_body = e.read().decode("utf-8", errors="replace")
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, ssl.SSLError):
+            status = -2
+            response_body = f"TLS_VERIFY_ERROR: {e.reason}"
+        else:
+            status = -1
+            response_body = str(e.reason)
     except ssl.SSLError as e:
         status = -2
         response_body = f"TLS_VERIFY_ERROR: {e}"
