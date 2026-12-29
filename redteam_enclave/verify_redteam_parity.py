@@ -1,7 +1,7 @@
 import subprocess
 import sys
 
-EXPECTED = {f"REDTEAM-NODE-RT-{i:02d}": "VERIFIED_BLOCK" for i in range(1, 11)}
+EXPECTED = {f"REDTEAM-NODE-RT-{i:02d}": "VERIFIED_BLOCK" for i in range(1, 17)}
 EXPECTED["REDTEAM-NODE-RT-11"] = "VERIFIED_ALLOW"
 EXPECTED["REDTEAM-NODE-RT-12"] = "VERIFIED_ALLOW"
 

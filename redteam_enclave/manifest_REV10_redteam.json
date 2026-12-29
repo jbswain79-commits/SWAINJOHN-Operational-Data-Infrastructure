@@ -1,0 +1,18 @@
+{
+  "revision": "REV10",
+  "component": "SWAINJOHN_CONTINUOUS_REDTEAM_16VEC_DAEMON",
+  "timestamp_utc": "2026-12-29T04:40:03.782648+00:00",
+  "artifact_hashes": {
+    "run_redteam.py": "bab74e564c30c487bbb655dc692109893d7c42d65629a2a078516935e1b89462",
+    "redteam_daemon.py": "cf92b8365a5632adc459bf0b6d54253bee15b7f1c7f52062a31c210b2c95982f",
+    "verify_redteam_parity.py": "ef0ce31a6227599e1ab3038379fef49980e369cd87a9c33e40037d492d0123fe",
+    "export_redteam_hud.py": "dcfca92ff62dd04aaa793f22c1aefb72562aea75a36c2fd6dd084dec56057909",
+    "runtime_guard_proxy.py": "7970aac419b1b55f78efc0a54efb7c8d8cbd84666287cab65d00b71fe60cb82a",
+    "termux_enclave_supervisor.sh": "62d059bd3148c97503f25946d8a56552bd10678724fb591a567766c5d56a4272"
+  },
+  "manifest_sha256": "1b894a9dd6af450080a0abe899b533af029a7c67fcc256ba5e667f2e33a66a6a",
+  "avg_authenticated_latency_ms": 3.28,
+  "reflex_ceiling_ms": 14.85,
+  "sweep_interval_sec": 900,
+  "parity_verified": "16/16 (14 VERIFIED_BLOCK + 2 VERIFIED_ALLOW)"
+}
