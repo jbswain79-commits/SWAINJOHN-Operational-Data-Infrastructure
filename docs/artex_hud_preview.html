@@ -55,9 +55,23 @@ cat << 'EOF' > "$SHOWCASE/docs/artex_hud_preview.html"
   </div>
 </div>
 
-<!-- SWAINJOHN REDTEAM HUD PILL -->
-<div id="sj-redteam-pill" style="position:fixed;bottom:14px;right:14px;z-index:9999;background:#071318;border:1px solid #00f5d4;color:#00f5d4;font-family:monospace;font-size:12px;padding:8px 12px;border-radius:6px;box-shadow:0 0 12px rgba(0,245,212,0.25);">
-  REDTEAM ENCLAVE: <span id="sj-rt-score">SYNCING...</span>
+
+
+<!-- SWAINJOHN REDTEAM HUD DRAWER -->
+<div id="sj-rt-container" style="position:fixed;bottom:14px;right:14px;z-index:9999;font-family:monospace;font-size:12px;max-width:94vw;">
+  <div id="sj-rt-drawer" style="display:none;background:rgba(7,19,24,0.97);border:1px solid #00f5d4;color:#e0fbfc;padding:10px;border-radius:6px 6px 0 0;margin-bottom:4px;max-height:55vh;overflow-y:auto;box-shadow:0 0 18px rgba(0,245,212,0.3);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1d3557;padding-bottom:6px;margin-bottom:6px;">
+      <strong style="color:#00f5d4;">SWAINJOHN REDTEAM ATTRIBUTES (REV9)</strong>
+      <span id="sj-rt-lat" style="color:#ffd166;">AVG: --ms</span>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;">
+      <thead><tr style="color:#8ecae6;border-bottom:1px solid #1d3557;"><th>VECTOR</th><th>MODE</th><th>HTTP</th><th>LAT</th><th>STATUS</th><th>HASH</th></tr></thead>
+      <tbody id="sj-rt-tbody"></tbody>
+    </table>
+  </div>
+  <div id="sj-redteam-pill" onclick="var d=document.getElementById('sj-rt-drawer');d.style.display=(d.style.display==='none'?'block':'none');" style="cursor:pointer;background:#071318;border:1px solid #00f5d4;color:#00f5d4;padding:8px 12px;border-radius:6px;box-shadow:0 0 12px rgba(0,245,212,0.25);text-align:right;">
+    REDTEAM ENCLAVE: <span id="sj-rt-score">SYNCING...</span> ▲
+  </div>
 </div>
 <script>
 (function(){
@@ -68,12 +82,28 @@ cat << 'EOF' > "$SHOWCASE/docs/artex_hud_preview.html"
       const d = await r.json();
       const el = document.getElementById('sj-rt-score');
       if(el) el.textContent = d.parity_score + ' ' + d.status;
+      const latEl = document.getElementById('sj-rt-lat');
+      if(latEl) latEl.textContent = 'AVG: ' + d.avg_latency_ms + 'ms';
+      const tb = document.getElementById('sj-rt-tbody');
+      if(tb && Array.isArray(d.vectors)){
+        tb.innerHTML = d.vectors.map(v => {
+          const shortId = v.record_id.replace('REDTEAM-NODE-', '');
+          const color = v.verification_status.startsWith('VERIFIED') ? '#06d6a0' : '#ef476f';
+          return '<tr style="border-bottom:1px solid #11222c;">' +
+            '<td style="padding:3px 4px;">' + shortId + '</td>' +
+            '<td style="padding:3px 4px;">' + v.mode + '</td>' +
+            '<td style="padding:3px 4px;">' + v.status_code + '</td>' +
+            '<td style="padding:3px 4px;">' + v.latency_ms.toFixed(1) + 'ms</td>' +
+            '<td style="padding:3px 4px;color:' + color + ';">' + v.verification_status + '</td>' +
+            '<td style="padding:3px 4px;color:#8d99ae;">' + v.state_hash_16.slice(0,8) + '</td></tr>';
+        }).join('');
+      }
     } catch(e){}
   }
   syncRT();
   setInterval(syncRT, 15000);
 })();
 </script>
-
+<!-- END SWAINJOHN REDTEAM HUD DRAWER -->
 </body>
 </html>
