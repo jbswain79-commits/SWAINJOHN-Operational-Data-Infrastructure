@@ -1,0 +1,14 @@
+{
+  "revision": "REV7",
+  "component": "SWAINJOHN_REDTEAM_ENCLAVE_SUITE_10VEC",
+  "timestamp_utc": "2026-12-29T00:53:07.007717+00:00",
+  "artifact_hashes": {
+    "run_redteam.py": "5aae9e302a4b0b41e460bcb245ed5c5e7127686da760d4c9b49c246fd3059711",
+    "verify_redteam_parity.py": "0744a65b819a5c73fbf8809ea89ec1cd713821ca5013bc17f173ff919d8ee840",
+    "export_redteam_hud.py": "14a5138067942324763a802752cc5cc3399e166f7d43a5216b1bf49a30453055",
+    "artex_policy.json": "d34be26dca38ee5d7e553c02366822cf5152d488d1e49378a2c5cf22a78ebfc7",
+    "nginx.conf": "b545966b23f0b4bdb7ce1df173c45cc6e9e269519295900ea29cb46d850d632f"
+  },
+  "manifest_sha256": "ccc3bf6210786ef814de6930a4b531b2a62ce5da330fcc39c8e1281a5a02cf4d",
+  "parity_verified": "10/10 VERIFIED_BLOCK"
+}

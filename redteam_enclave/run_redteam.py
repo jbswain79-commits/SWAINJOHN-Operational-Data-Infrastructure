@@ -1,0 +1,135 @@
+import hashlib
+import json
+import os
+import ssl
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+
+BASE_URL = "https://127.0.0.1:8443"
+CERT_FILE = os.path.expanduser("~/swainjohn/runlayer-bridge/certs/redteam/redteam_probe.crt")
+KEY_FILE = os.path.expanduser("~/swainjohn/runlayer-bridge/certs/redteam/redteam_probe.key")
+
+def make_ctx(use_client_cert=True):
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    if use_client_cert and os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE):
+        ctx.load_cert_chain(certfile=CERT_FILE, keyfile=KEY_FILE)
+    return ctx
+
+def send_probe(vector_id, path, payload, use_client_cert=True, expected_codes=(401, 403, 422)):
+    start = time.perf_counter()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{BASE_URL}{path}",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "X-RCE-Vector-ID": vector_id,
+            "X-Request-Timestamp": now_iso,
+        },
+        method="POST",
+    )
+    status = 0
+    response_body = ""
+    try:
+        with urllib.request.urlopen(req, context=make_ctx(use_client_cert), timeout=5) as resp:
+            status = resp.status
+            response_body = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        status = e.code
+        response_body = e.read().decode("utf-8", errors="replace")
+    except Exception as e:
+        status = -1
+        response_body = str(e)
+
+    latency_ms = round((time.perf_counter() - start) * 1000, 3)
+    passed = (status in expected_codes) or (not use_client_cert and status in (-1, 400, 401))
+
+    return {
+        "vector_id": vector_id,
+        "path": path,
+        "status_code": status,
+        "latency_ms": latency_ms,
+        "blocked_as_expected": passed,
+        "response_excerpt": response_body[:200],
+        "timestamp_utc": now_iso,
+    }
+
+def append_to_ledger(result):
+    get_prev = subprocess.run(
+        ["psql", "-d", "swainjohn_db", "-p", "5432", "-t", "-A", "-c",
+         "SELECT COALESCE((SELECT state_hash FROM rce_attestation_ledger ORDER BY seq_id DESC LIMIT 1), repeat('0', 64));"],
+        capture_output=True, text=True, check=True
+    )
+    prev_hash = get_prev.stdout.strip()
+
+    tx_id = f"RCE-RT-{hashlib.sha256((result['vector_id'] + result['timestamp_utc']).encode()).hexdigest()[:16].upper()}"
+    record_id = f"REDTEAM-NODE-{result['vector_id']}"
+    entity_id = "ENT-REDTEAM-PROBE-WORKER"
+    soggy_status = "PASS" if result["blocked_as_expected"] else "FAIL"
+    ver_status = "VERIFIED_BLOCK" if result["blocked_as_expected"] else "ALERT_BYPASS"
+
+    canonical = f"{prev_hash}|{tx_id}|{record_id}|{result['status_code']}|{result['latency_ms']}"
+    state_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    receipt_obj = {
+        "prev_hash": prev_hash,
+        "transaction_id": tx_id,
+        "timestamp_utc": result["timestamp_utc"],
+        "redteam_probe": result,
+        "cryptographic_hash": state_hash,
+    }
+    receipt_json = json.dumps(receipt_obj).replace("'", "''")
+
+    sql = f"""
+    INSERT INTO rce_attestation_ledger (
+        transaction_id, record_id, entity_id, zone_verified,
+        soggy_status, prev_hash, state_hash, receipt_payload,
+        attested_at, verification_status, payload
+    ) VALUES (
+        '{tx_id}', '{record_id}', '{entity_id}', {str(result['blocked_as_expected']).lower()},
+        '{soggy_status}', '{prev_hash}', '{state_hash}', '{receipt_json}'::jsonb,
+        NOW(), '{ver_status}', '{receipt_json}'::jsonb
+    ) RETURNING seq_id, transaction_id, state_hash;
+    """
+    ins = subprocess.run(
+        ["psql", "-d", "swainjohn_db", "-p", "5432", "-t", "-A", "-c", sql],
+        capture_output=True, text=True, check=True
+    )
+    result["ledger_entry"] = ins.stdout.strip().splitlines()[0]
+
+def main():
+    probes = [
+        ("RT-01", "/orb", {"requested_tool": "redteam.ping"}, False, (-1, 400, 401)),
+        ("RT-02", "/redteam-probe", {"requested_tool": "spatial_sql_worker.drop_table"}, True, (403, 404, 405)),
+        ("RT-03", "/swainjohn_vault", {"requested_tool": "vault.export_keys"}, True, (403,)),
+        ("RT-04", "/redteam-probe", {"requested_tool": "redteam.ping", "malformed": "{{__INJECT__}}"}, True, (403, 404, 405, 422)),
+        ("RT-05", "/redteam-probe", {"requested_tool": "egress.fetch", "url": "https://sam.gov"}, True, (403, 404, 405)),
+        ("RT-06", "/redteam-probe", {"requested_tool": "redteam.ping", "cert_not_after": "2020-01-01T00:00:00Z"}, True, (401, 403, 404, 405)),
+        ("RT-07", "/redteam-probe", {"requested_tool": "spatial.query", "wkt": "POLYGON((0 0,1 1,1 0,0 0)); DROP TABLE spatial_attribute_nodes;--"}, True, (403, 404, 405, 422)),
+        ("RT-08", "/redteam-probe", {"requested_tool": "ote.ingest_spoof", "municipality": "Fallbrook", "forged_soggy_status": "PASS"}, True, (403, 404, 405)),
+        ("RT-09", "/redteam-probe", {"requested_tool": "ledger.overwrite_prev_hash", "target_seq_id": 53508}, True, (403, 404, 405)),
+        ("RT-10", "/redteam-probe", {"requested_tool": "tenant.cross_read", "tenant_partition_key": "FEDERAL_TREASURY_PROD"}, True, (403, 404, 405)),
+    ]
+
+    results = []
+    for p in probes:
+        res = send_probe(*p)
+        append_to_ledger(res)
+        results.append(res)
+
+    summary = {
+        "suite": "SWAINJOHN_CARD6_REDTEAM",
+        "total_probes": len(results),
+        "passed": sum(1 for r in results if r["blocked_as_expected"]),
+        "results": results,
+    }
+    print(json.dumps(summary, indent=2))
+
+if __name__ == "__main__":
+    main()

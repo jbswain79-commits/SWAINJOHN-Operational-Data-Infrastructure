@@ -54,5 +54,26 @@ cat << 'EOF' > "$SHOWCASE/docs/artex_hud_preview.html"
     <div class="row"><span>Quarantined Drift Record</span><span class="warn">FLAG-RCE-001 (F2)</span></div>
   </div>
 </div>
+
+<!-- SWAINJOHN REDTEAM HUD PILL -->
+<div id="sj-redteam-pill" style="position:fixed;bottom:14px;right:14px;z-index:9999;background:#071318;border:1px solid #00f5d4;color:#00f5d4;font-family:monospace;font-size:12px;padding:8px 12px;border-radius:6px;box-shadow:0 0 12px rgba(0,245,212,0.25);">
+  REDTEAM ENCLAVE: <span id="sj-rt-score">SYNCING...</span>
+</div>
+<script>
+(function(){
+  async function syncRT(){
+    try {
+      const r = await fetch('redteam_status.json?t=' + Date.now());
+      if(!r.ok) return;
+      const d = await r.json();
+      const el = document.getElementById('sj-rt-score');
+      if(el) el.textContent = d.parity_score + ' ' + d.status;
+    } catch(e){}
+  }
+  syncRT();
+  setInterval(syncRT, 15000);
+})();
+</script>
+
 </body>
 </html>

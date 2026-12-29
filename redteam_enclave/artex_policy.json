@@ -1,0 +1,6 @@
+{
+  "redteam_probe_worker": [
+    "redteam.ping",
+    "rce.attest_probe"
+  ]
+}
